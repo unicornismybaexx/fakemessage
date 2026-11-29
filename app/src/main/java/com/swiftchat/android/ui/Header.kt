@@ -3,9 +3,10 @@ package com.swiftchat.android.ui
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -30,9 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,12 +50,15 @@ import com.swiftchat.android.ui.theme.LabelDark
 import com.swiftchat.android.ui.theme.SecondaryLabel
 import com.swiftchat.android.ui.theme.SecondaryLabelDark
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FloatingContactHeader(
     name: String,
     avatarRes: Int,
+    avatar: ImageBitmap?,
     expanded: Boolean,
     onTap: () -> Unit,
+    onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = isSystemInDarkTheme()
@@ -73,15 +76,21 @@ fun FloatingContactHeader(
             .fillMaxWidth()
             .height(78.dp),
     ) {
-        Image(
-            painter = painterResource(id = avatarRes),
-            contentDescription = name,
-            contentScale = ContentScale.Crop,
+        ContactAvatarImage(
+            avatar = avatar,
+            fallbackRes = avatarRes,
+            contentDescription = "Edit contact",
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .size(64.dp)
                 .shadow(elevation = 12.dp, shape = CircleShape, clip = false)
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onTap,
+                    onLongClick = onLongPress,
+                ),
         )
 
         Box(
@@ -94,10 +103,11 @@ fun FloatingContactHeader(
                     elevation = 8.dp,
                 )
                 .clip(CircleShape)
-                .clickable(
+                .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
                     onClick = onTap,
+                    onLongClick = onLongPress,
                 )
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
@@ -127,6 +137,7 @@ fun FloatingContactHeader(
 @Composable
 fun ContactMenu(
     topInset: Dp,
+    contactName: String,
     sendAsBen: Boolean,
     isTyping: Boolean,
     onToggleSendAsBen: () -> Unit,
@@ -155,8 +166,8 @@ fun ContactMenu(
                 .padding(vertical = 6.dp),
         ) {
             MenuRow(
-                title = "Send as Ben",
-                subtitle = "Your messages arrive as Ben",
+                title = "Send as $contactName",
+                subtitle = "Your messages arrive as $contactName",
                 checked = sendAsBen,
                 onToggle = onToggleSendAsBen,
             )
@@ -168,7 +179,7 @@ fun ContactMenu(
                     .background(divider),
             )
             MenuRow(
-                title = "Ben is typing",
+                title = "$contactName is typing",
                 subtitle = "Show the typing indicator",
                 checked = isTyping,
                 onToggle = onToggleTyping,

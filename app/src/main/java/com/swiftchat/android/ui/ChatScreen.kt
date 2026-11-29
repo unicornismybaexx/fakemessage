@@ -57,6 +57,7 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
 
     var input by rememberSaveable { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
+    var editingContact by remember { mutableStateOf(false) }
     var revealedId by remember { mutableStateOf<Long?>(null) }
     var flyingText by remember { mutableStateOf<String?>(null) }
     var flyingFromMe by remember { mutableStateOf(true) }
@@ -147,10 +148,15 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                 TopFade(background = background)
 
                 FloatingContactHeader(
-                    name = "Ben",
+                    name = viewModel.contactName,
                     avatarRes = R.drawable.ben_avatar,
+                    avatar = viewModel.contactAvatar,
                     expanded = menuOpen,
-                    onTap = { menuOpen = !menuOpen },
+                    onTap = {
+                        menuOpen = false
+                        editingContact = true
+                    },
+                    onLongPress = { menuOpen = !menuOpen },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
@@ -160,6 +166,7 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                 if (menuOpen) {
                     ContactMenu(
                         topInset = statusTop,
+                        contactName = viewModel.contactName,
                         sendAsBen = viewModel.sendAsBen,
                         isTyping = viewModel.isTyping,
                         onToggleSendAsBen = viewModel::toggleSendAsBen,
@@ -196,6 +203,18 @@ fun ChatScreen(viewModel: ChatViewModel = viewModel()) {
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
                     .padding(top = 6.dp, bottom = 8.dp),
+            )
+        }
+
+        if (editingContact) {
+            ContactEditorSheet(
+                currentName = viewModel.contactName,
+                avatar = viewModel.contactAvatar,
+                avatarRes = R.drawable.ben_avatar,
+                isSavingAvatar = viewModel.isSavingAvatar,
+                onPickAvatar = viewModel::updateContactAvatar,
+                onSaveName = viewModel::saveContactName,
+                onDismiss = { editingContact = false },
             )
         }
     }

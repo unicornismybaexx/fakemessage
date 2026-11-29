@@ -97,6 +97,33 @@ fun UpArrowIcon(tint: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun CameraIcon(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = 1.4.dp.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.08f, size.height * 0.32f),
+            size = Size(size.width * 0.84f, size.height * 0.54f),
+            cornerRadius = CornerRadius(size.height * 0.12f),
+            style = Stroke(width = stroke),
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.31f, size.height * 0.2f),
+            size = Size(size.width * 0.38f, size.height * 0.16f),
+            cornerRadius = CornerRadius(size.height * 0.05f),
+            style = Stroke(width = stroke),
+        )
+        drawCircle(
+            color = tint,
+            radius = size.width * 0.16f,
+            center = Offset(size.width / 2f, size.height * 0.6f),
+            style = Stroke(width = stroke),
+        )
+    }
+}
+
+@Composable
 fun CheckmarkIcon(tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val stroke = 1.8.dp.toPx()

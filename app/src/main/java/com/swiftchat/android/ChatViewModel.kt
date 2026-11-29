@@ -1,12 +1,17 @@
 package com.swiftchat.android
 
+import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 enum class Sender { ME, BEN }
@@ -26,9 +31,22 @@ data class ChatMessage(
  * The header menu can flip who the next message is sent as, and turn the
  * typing indicator on, so both sides of the conversation can be exercised.
  */
-class ChatViewModel : ViewModel() {
+class ChatViewModel(application: Application) : AndroidViewModel(application) {
+    private val contactPreferences = ContactPreferences(application)
+
     var messages by mutableStateOf(initialMessages())
         private set
+
+    var contactName by mutableStateOf(contactPreferences.name)
+        private set
+
+    var contactAvatar by mutableStateOf<ImageBitmap?>(null)
+        private set
+
+    var isSavingAvatar by mutableStateOf(false)
+        private set
+
+    private var avatarRequest = 0
 
     var sendAsBen by mutableStateOf(false)
         private set
@@ -37,6 +55,40 @@ class ChatViewModel : ViewModel() {
         private set
 
     private var nextId = 1_000L
+
+    init {
+        val storedPath = contactPreferences.avatarPath
+        viewModelScope.launch {
+            contactAvatar = withContext(Dispatchers.IO) { ContactStorage.loadAvatar(storedPath) }
+        }
+    }
+
+    fun saveContactName(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        contactPreferences.name = trimmed
+        contactName = trimmed
+    }
+
+    fun updateContactAvatar(uri: Uri) {
+        val request = ++avatarRequest
+        isSavingAvatar = true
+        viewModelScope.launch {
+            try {
+                val path = withContext(Dispatchers.IO) {
+                    ContactStorage.copyAvatar(getApplication<Application>(), uri)
+                }
+                if (request != avatarRequest) return@launch
+
+                if (path != null) {
+                    contactPreferences.avatarPath = path
+                    contactAvatar = withContext(Dispatchers.IO) { ContactStorage.loadAvatar(path) }
+                }
+            } finally {
+                if (request == avatarRequest) isSavingAvatar = false
+            }
+        }
+    }
 
     fun toggleSendAsBen() {
         sendAsBen = !sendAsBen
