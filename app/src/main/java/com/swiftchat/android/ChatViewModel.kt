@@ -81,8 +81,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (request != avatarRequest) return@launch
 
                 if (path != null) {
-                    contactPreferences.avatarPath = path
-                    contactAvatar = withContext(Dispatchers.IO) { ContactStorage.loadAvatar(path) }
+                    val loaded = withContext(Dispatchers.IO) { ContactStorage.loadAvatar(path) }
+                    if (loaded != null) {
+                        contactPreferences.avatarPath = path
+                        contactAvatar = loaded
+                    }
                 }
             } finally {
                 if (request == avatarRequest) isSavingAvatar = false
