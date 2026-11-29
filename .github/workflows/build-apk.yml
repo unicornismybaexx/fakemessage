@@ -41,6 +41,19 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by:|Could not|> Task|BUILD FAILED" "$RUNNER_TEMP/gradle.log" | tail -n 150 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          n=0
+          while IFS= read -r line; do
+            n=$((n + 1))
+            [ "$n" -gt 10 ] && break
+            clean=$(printf '%s' "$line" | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Gradle::$clean"
+          done < <(grep -E "^e: |rror:|FAILURE:|What went wrong|Caused by:|Exception|Could not|Unsupported|requires Gradle|BUILD FAILED" "$RUNNER_TEMP/gradle.log" | tail -n 10)
+          if [ "$n" -eq 0 ]; then
+            tail -n 6 "$RUNNER_TEMP/gradle.log" | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr '\n' ' ' | cut -c1-900)
+              echo "::error title=Gradle log::$clean"
+            done
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
