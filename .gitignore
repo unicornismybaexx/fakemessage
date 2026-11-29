@@ -8,3 +8,14 @@ DerivedData/
 *~
 
 !Examples/**/*.xcodeproj
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
