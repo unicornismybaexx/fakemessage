@@ -1,13 +1,8 @@
 package com.swiftchat.android.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -25,11 +20,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -57,6 +54,14 @@ fun Composer(
     val secondary = if (dark) SecondaryLabelDark else SecondaryLabel
     val accent = if (dark) IosBlueDark else IosBlue
     val glassTint = if (dark) GlassDarkSoft else GlassLight
+    val sendProgress by animateFloatAsState(
+        targetValue = if (hasText) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "sendButtonScale",
+    )
 
     Row(
         modifier = modifier
@@ -103,37 +108,32 @@ fun Composer(
         Spacer(modifier = Modifier.width(4.dp))
 
         Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-            AnimatedVisibility(
-                visible = !hasText,
-                enter = fadeIn(tween(140)),
-                exit = fadeOut(tween(80)),
-            ) {
-                MicrophoneIcon(
-                    tint = secondary,
-                    modifier = Modifier.size(width = 17.dp, height = 21.dp),
-                )
-            }
+            MicrophoneIcon(
+                tint = secondary,
+                modifier = Modifier
+                    .size(width = 17.dp, height = 21.dp)
+                    .graphicsLayer {
+                        val visibility = (1f - sendProgress).coerceIn(0f, 1f)
+                        alpha = visibility
+                        scaleX = 0.8f + 0.2f * visibility
+                        scaleY = 0.8f + 0.2f * visibility
+                    },
+            )
 
-            AnimatedVisibility(
-                visible = hasText,
-                enter = scaleIn(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium,
-                    ),
-                ) + fadeIn(tween(120)),
-                exit = scaleOut(tween(80)) + fadeOut(tween(80)),
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .graphicsLayer {
+                        scaleX = sendProgress
+                        scaleY = sendProgress
+                        alpha = sendProgress.coerceIn(0f, 1f)
+                    }
+                    .clip(CircleShape)
+                    .background(accent)
+                    .clickable(enabled = hasText) { onSend() },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(accent)
-                        .clickable { onSend() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UpArrowIcon(tint = Color.White, modifier = Modifier.size(width = 13.dp, height = 15.dp))
-                }
+                UpArrowIcon(tint = Color.White, modifier = Modifier.size(width = 13.dp, height = 15.dp))
             }
         }
     }
