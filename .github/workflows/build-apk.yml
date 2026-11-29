@@ -31,28 +31,7 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
-          set -o pipefail
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"
-
-      - name: Explain build failure
-        if: failure()
-        run: |
-          echo "### Gradle failure" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by:|Could not|> Task|BUILD FAILED" "$RUNNER_TEMP/gradle.log" | tail -n 150 >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^e: " "$RUNNER_TEMP/gradle.log" | head -n 10 > "$RUNNER_TEMP/errors.txt" || true
-          if [ -s "$RUNNER_TEMP/errors.txt" ]; then
-            while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | tr '\n' ' ' | cut -c1-900)
-              echo "::error title=Kotlin::$clean"
-            done < "$RUNNER_TEMP/errors.txt"
-          else
-            grep -nE "What went wrong|Caused by:|Could not|Unsupported|requires|FAILURE:" "$RUNNER_TEMP/gradle.log" | tail -n 8 | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | tr '\n' ' ' | cut -c1-900)
-              echo "::error title=Gradle::$clean"
-            done
-          fi
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
